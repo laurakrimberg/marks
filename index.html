@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg:         #EEECe7;
+      --card:       #FFFFFF;
+      --ink:        #111111;
+      --bw:         2px;
+      --sh:         4px 4px 0 var(--ink);
+      --sh-lg:      6px 6px 0 var(--ink);
+      --sh-sm:      2px 2px 0 var(--ink);
+      --muted:      #888880;
+      --accent:     #2B5EFF;
+      --accent-fg:  #FFFFFF;
+      --danger:     #E53535;
+      --danger-bg:  rgba(229,53,53,.07);
+      --dot:        rgba(0,0,0,.13);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-font-smoothing: antialiased; }
+
+    body {
+      background-color: var(--bg);
+      background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+      color: var(--ink);
+      font-family: 'IBM Plex Mono', monospace;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 56px 20px 88px;
+    }
+
+    /* ── Header ── */
+    header { margin-bottom: 40px; }
+
+    .hdr-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.01em;
+    }
+
+    .badge {
+      font-size: 0.6rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--card);
+      border: var(--bw) solid var(--ink);
+      box-shadow: var(--sh-sm);
+      padding: 4px 10px;
+    }
+
+    .rule { height: var(--bw); background: var(--ink); }
+
+    /* ── Form card ── */
+    .form-card {
+      background: var(--card);
+      border: var(--bw) solid var(--ink);
+      box-shadow: var(--sh);
+      padding: 24px 24px 20px;
+      margin-bottom: 28px;
+    }
+
+    .section-label {
+      font-size: 0.58rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(0,0,0,.1);
+    }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 0.6rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      background: #F8F7F3;
+      border: var(--bw) solid rgba(0,0,0,.18);
+      padding: 9px 11px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.85rem;
+      font-weight: 300;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 120ms, box-shadow 120ms;
+    }
+    .field input::placeholder { color: var(--muted); opacity: 0.45; }
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 3px 3px 0 var(--accent);
+    }
+
+    .ferr {
+      font-size: 0.6rem;
+      color: var(--danger);
+      margin-top: 4px;
+      min-height: 13px;
+      letter-spacing: 0.03em;
+      opacity: 0;
+      transition: opacity 120ms;
+    }
+    .ferr.show { opacity: 1; }
+
+    .form-foot {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .btn-save {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      border: var(--bw) solid var(--ink);
+      box-shadow: var(--sh);
+      color: var(--accent-fg);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      cursor: pointer;
+      transition: transform 80ms, box-shadow 80ms;
+    }
+    .btn-save:hover  { transform: translate(-1px,-1px); box-shadow: var(--sh-lg); }
+    .btn-save:active { transform: translate(3px,3px);   box-shadow: var(--sh-sm); }
+    .btn-save .arr   { transition: transform 120ms; }
+    .btn-save:hover .arr { transform: translateX(4px); }
+
+    /* ── List ── */
+    #list { display: flex; flex-direction: column; gap: 10px; }
+
+    .empty {
+      background: var(--card);
+      border: var(--bw) solid var(--ink);
+      box-shadow: var(--sh);
+      text-align: center;
+      padding: 56px 20px;
+    }
+    .empty-h {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .empty-s {
+      font-size: 0.63rem;
+      color: var(--muted);
+      opacity: 0.55;
+      letter-spacing: 0.05em;
+    }
+
+    .card {
+      background: var(--card);
+      border: var(--bw) solid var(--ink);
+      box-shadow: var(--sh);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform 100ms, box-shadow 100ms;
+    }
+    .card:hover { transform: translate(-2px,-2px); box-shadow: var(--sh-lg); }
+
+    .card-body { flex: 1; min-width: 0; }
+
+    .card-title {
+      font-family: 'Pixelify Sans', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+      line-height: 1.35;
+      transition: color 100ms;
+    }
+    .card-title:hover { color: var(--accent); }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin-top: 3px;
+    }
+
+    .card-url {
+      font-size: 0.63rem;
+      font-weight: 300;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-domain {
+      flex-shrink: 0;
+      font-size: 0.55rem;
+      font-weight: 500;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent-fg);
+      background: var(--accent);
+      border: var(--bw) solid var(--ink);
+      padding: 1px 7px;
+      margin-left: 8px;
+      opacity: 0;
+      transition: opacity 120ms;
+    }
+    .card:hover .card-domain { opacity: 1; }
+
+    .card-del {
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 120ms;
+    }
+    .card:hover .card-del { opacity: 1; }
+
+    .btn-del {
+      width: 28px; height: 28px;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent;
+      border: var(--bw) solid rgba(0,0,0,.18);
+      box-shadow: 2px 2px 0 rgba(0,0,0,.12);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.68rem;
+      line-height: 1;
+      transition: background 100ms, border-color 100ms, color 100ms, transform 80ms, box-shadow 80ms;
+    }
+    .btn-del:hover  { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+    .btn-del:active { transform: translate(2px,2px); box-shadow: none; }
+
+    /* ── Animations ── */
+    @keyframes popIn {
+      0%   { opacity: 0; transform: translate(0, 8px) scale(.97); box-shadow: var(--sh-sm); }
+      65%  { transform: translate(-3px,-3px) scale(1.01); box-shadow: var(--sh-lg); }
+      100% { opacity: 1; transform: translate(-2px,-2px); box-shadow: var(--sh-lg); }
+    }
+    .card.in { animation: popIn .3s cubic-bezier(.34,1.56,.64,1) both; }
+
+    @keyframes popOut {
+      to { opacity: 0; transform: translate(10px,0) scale(.96); }
+    }
+    .card.out { animation: popOut .18s ease-in forwards; pointer-events: none; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 20px; right: 20px;
+      background: var(--ink);
+      border: var(--bw) solid var(--ink);
+      box-shadow: var(--sh);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity .15s, transform .15s;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+
+    ::selection { background: rgba(43,94,255,.15); }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,.18); }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <header>
+      <div class="hdr-row">
+        <h1>Marks</h1>
+        <span class="badge" id="count"></span>
+      </div>
+      <div class="rule"></div>
+    </header>
+
+    <div class="form-card">
+      <div class="section-label">Add bookmark</div>
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="inp-title">Title</label>
+          <input id="inp-title" type="text" placeholder="What is it?" autocomplete="off">
+          <div class="ferr" id="err-title">Title is required</div>
+        </div>
+        <div class="field">
+          <label for="inp-url">URL</label>
+          <input id="inp-url" type="url" placeholder="https://" autocomplete="off">
+          <div class="ferr" id="err-url">Enter a valid URL</div>
+        </div>
+        <div class="form-foot">
+          <button type="submit" class="btn-save">Save <span class="arr">→</span></button>
+        </div>
+      </form>
+    </div>
+
+    <div id="list"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const KEY = 'marks_v1';
+
+    /* ── Storage ── */
+    function load() {
+      try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+    }
+    function persist(items) { localStorage.setItem(KEY, JSON.stringify(items)); }
+
+    function addItem(title, url) {
+      const items = load();
+      const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2), title, url };
+      items.unshift(item);
+      persist(items);
+      return item;
+    }
+
+    function removeItem(id) { persist(load().filter(b => b.id !== id)); }
+
+    /* ── Utils ── */
+    function normalizeUrl(s) {
+      const t = s.trim();
+      return /^https?:\/\//i.test(t) ? t : 'https://' + t;
+    }
+    function validUrl(s) { try { return Boolean(new URL(s)); } catch { return false; } }
+    function safeUrl(s)  { return /^javascript:/i.test(s.trim()) ? '#' : s; }
+    function domain(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } }
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    /* ── Toast ── */
+    let toastTimer;
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+    }
+
+    /* ── Render ── */
+    function updateCount() {
+      const n = load().length;
+      document.getElementById('count').textContent = n === 1 ? '1 saved' : `${n} saved`;
+    }
+
+    function render(animateId = null) {
+      const items = load();
+      const list  = document.getElementById('list');
+      updateCount();
+
+      if (!items.length) {
+        list.innerHTML = `
+          <div class="empty">
+            <div class="empty-h">Nothing saved yet</div>
+            <div class="empty-s">Add your first bookmark above</div>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(b => `
+        <div class="card${b.id === animateId ? ' in' : ''}" data-id="${esc(b.id)}">
+          <div class="card-body">
+            <a class="card-title" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener noreferrer">${esc(b.title)}</a>
+            <div class="card-meta">
+              <span class="card-url">${esc(b.url)}</span>
+              ${domain(b.url) ? `<span class="card-domain">${esc(domain(b.url))}</span>` : ''}
+            </div>
+          </div>
+          <div class="card-del">
+            <button class="btn-del" data-id="${esc(b.id)}" aria-label="Delete ${esc(b.title)}">✕</button>
+          </div>
+        </div>`).join('');
+    }
+
+    /* ── Form ── */
+    document.getElementById('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const tEl  = document.getElementById('inp-title');
+      const uEl  = document.getElementById('inp-url');
+      const errT = document.getElementById('err-title');
+      const errU = document.getElementById('err-url');
+
+      const title = tEl.value.trim();
+      const url   = normalizeUrl(uEl.value);
+      let ok = true;
+
+      if (!title)                            { errT.classList.add('show'); if (ok) tEl.focus();  ok = false; }
+      else                                     errT.classList.remove('show');
+      if (!uEl.value.trim() || !validUrl(url)) { errU.classList.add('show'); if (ok) uEl.focus();  ok = false; }
+      else                                     errU.classList.remove('show');
+      if (!ok) return;
+
+      const item = addItem(title, url);
+      tEl.value = ''; uEl.value = ''; tEl.focus();
+      render(item.id);
+      toast('Saved ✓');
+    });
+
+    /* ── Delete ── */
+    document.getElementById('list').addEventListener('click', e => {
+      const btn  = e.target.closest('.btn-del');
+      if (!btn) return;
+      const id   = btn.dataset.id;
+      const card = document.querySelector(`.card[data-id="${id}"]`);
+      if (!card) return;
+      card.classList.add('out');
+      card.addEventListener('animationend', () => { removeItem(id); render(); toast('Removed'); }, { once: true });
+    });
+
+    /* ── Init ── */
+    render();
+  </script>
+</body>
+</html>
