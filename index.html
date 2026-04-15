@@ -737,7 +737,156 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
     }
 
-    // ── Temporary boot (render functions come in later tasks) ──────
+    // ── Render helpers ─────────────────────────────────────────────
+
+    function renderCategoryBar() {
+      const bar = document.getElementById('cat-bar');
+
+      const searchFiltered = state.bookmarks.filter(b => {
+        const q = state.search.toLowerCase();
+        return !q || b.title.toLowerCase().includes(q) || b.url.toLowerCase().includes(q);
+      });
+      const counts = new Map();
+      counts.set('__all__', searchFiltered.length);
+      state.categories.forEach(c => counts.set(c, searchFiltered.filter(b => b.category === c).length));
+
+      const pills = [
+        `<button class="cat-pill${state.filter === null ? ' active' : ''}" data-filter="__all__">
+           All <span class="cat-pill-count">${counts.get('__all__')}</span>
+         </button>`,
+        ...state.categories.map(c =>
+          `<button class="cat-pill${state.filter === c ? ' active' : ''}" data-filter="${esc(c)}">
+             ${esc(c)}
+             <span class="cat-pill-count">${counts.get(c) ?? 0}</span>
+             <span class="cat-pill-del" data-del-cat="${esc(c)}" title="Delete category">×</span>
+           </button>`
+        ),
+        `<button class="btn-add-cat" id="btn-add-cat">+ Category</button>`,
+      ];
+
+      bar.innerHTML = pills.join('');
+    }
+
+    function renderCategoryOptions(selectId) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const current = sel.value;
+      sel.innerHTML =
+        `<option value="">— None —</option>` +
+        state.categories.map(c =>
+          `<option value="${esc(c)}"${current === c ? ' selected' : ''}>${esc(c)}</option>`
+        ).join('');
+      if (current && state.categories.includes(current)) sel.value = current;
+    }
+
+    function renderBookmarkCard(b) {
+      const dom = domain(b.url);
+      return `
+        <div class="card" data-id="${esc(b.id)}">
+          <div class="card-body">
+            <a class="card-title" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener noreferrer">${esc(b.title)}</a>
+            <div class="card-meta">
+              <span class="card-url">${esc(b.url)}</span>
+              ${dom ? `<span class="card-domain">${esc(dom)}</span>` : ''}
+            </div>
+          </div>
+          <div class="card-edit">
+            <button class="btn-edit" data-id="${esc(b.id)}" aria-label="Edit ${esc(b.title)}">✎</button>
+          </div>
+          <div class="card-del">
+            <button class="btn-del" data-id="${esc(b.id)}" aria-label="Delete ${esc(b.title)}">✕</button>
+          </div>
+        </div>`;
+    }
+
+    function renderEditCard(b) {
+      return `
+        <div class="card-editing" data-id="${esc(b.id)}">
+          <div class="edit-row">
+            <div class="edit-field">
+              <label>Title</label>
+              <input class="edit-title" value="${esc(b.title)}" placeholder="Title">
+            </div>
+            <div class="edit-field" style="max-width:180px">
+              <label>Category</label>
+              <select class="edit-cat">
+                <option value="">— None —</option>
+                ${state.categories.map(c =>
+                  `<option value="${esc(c)}"${b.category === c ? ' selected' : ''}>${esc(c)}</option>`
+                ).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="edit-row">
+            <div class="edit-field">
+              <label>URL</label>
+              <input class="edit-url" value="${esc(b.url)}" placeholder="https://">
+            </div>
+          </div>
+          <div class="edit-actions">
+            <button class="btn-edit-cancel" data-id="${esc(b.id)}">Cancel</button>
+            <button class="btn-edit-save"   data-id="${esc(b.id)}">Save →</button>
+          </div>
+        </div>`;
+    }
+
+    function updateCount() {
+      const n = state.bookmarks.length;
+      document.getElementById('count').textContent = n === 1 ? '1 saved' : `${n} saved`;
+    }
+
+    function render() {
+      updateCount();
+      renderCategoryBar();
+      renderCategoryOptions('inp-cat');
+
+      const items = filteredBookmarks();
+      const list  = document.getElementById('list');
+
+      if (state.bookmarks.length === 0) {
+        list.innerHTML = `
+          <div class="empty">
+            <div class="empty-h">Nothing saved yet</div>
+            <div class="empty-s">Add your first bookmark above</div>
+          </div>`;
+        return;
+      }
+
+      if (items.length === 0) {
+        const msg = state.search
+          ? `Nothing matches &quot;${esc(state.search)}&quot;`
+          : 'No bookmarks in this category';
+        list.innerHTML = `
+          <div class="no-results">
+            <div class="no-results-h">No results</div>
+            <div class="no-results-s">${msg}</div>
+          </div>`;
+        return;
+      }
+
+      const grouped = state.filter === null && !state.search;
+
+      if (grouped) {
+        const groups = groupByCategory(items);
+        list.innerHTML = groups.map(g => `
+          <div class="cat-group">
+            <div class="cat-group-header">
+              <span class="cat-group-name">${esc(g.label)}</span>
+              <span class="cat-group-count">${g.items.length} bookmark${g.items.length !== 1 ? 's' : ''}</span>
+            </div>
+            <div class="cat-group-items">
+              ${g.items.map(b => b.id === state.editingId ? renderEditCard(b) : renderBookmarkCard(b)).join('')}
+            </div>
+          </div>`).join('');
+      } else {
+        list.innerHTML = `
+          <div class="cat-group-items">
+            ${items.map(b => b.id === state.editingId ? renderEditCard(b) : renderBookmarkCard(b)).join('')}
+          </div>`;
+      }
+    }
+
+    // ── Boot ───────────────────────────────────────────────────────
     loadAll();
   </script>
 </body>
