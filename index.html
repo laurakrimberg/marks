@@ -324,9 +324,16 @@
     <header>
       <div class="hdr-row">
         <h1>Marks</h1>
-        <span class="badge" id="count"></span>
+        <div class="hdr-right">
+          <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input id="search" type="text" placeholder="Search..." autocomplete="off">
+          </div>
+          <span class="badge" id="count"></span>
+        </div>
       </div>
       <div class="rule"></div>
+      <div class="cat-bar" id="cat-bar"></div>
     </header>
 
     <div class="form-card">
@@ -341,6 +348,12 @@
           <label for="inp-url">URL</label>
           <input id="inp-url" type="url" placeholder="https://" autocomplete="off">
           <div class="ferr" id="err-url">Enter a valid URL</div>
+        </div>
+        <div class="field">
+          <label for="inp-cat">Category</label>
+          <select id="inp-cat">
+            <option value="">— None —</option>
+          </select>
         </div>
         <div class="form-foot">
           <button type="submit" class="btn-save">Save <span class="arr">→</span></button>
