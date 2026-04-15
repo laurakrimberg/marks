@@ -886,8 +886,135 @@
       }
     }
 
+    // ── Form submit ────────────────────────────────────────────────
+    document.getElementById('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const tEl  = document.getElementById('inp-title');
+      const uEl  = document.getElementById('inp-url');
+      const cEl  = document.getElementById('inp-cat');
+      const errT = document.getElementById('err-title');
+      const errU = document.getElementById('err-url');
+
+      const title = tEl.value.trim();
+      const url   = normalizeUrl(uEl.value);
+      const cat   = cEl.value || null;
+      let ok = true;
+
+      if (!title)                              { errT.classList.add('show'); if (ok) tEl.focus(); ok = false; }
+      else                                       errT.classList.remove('show');
+      if (!uEl.value.trim() || !validUrl(url)) { errU.classList.add('show'); if (ok) uEl.focus(); ok = false; }
+      else                                       errU.classList.remove('show');
+      if (!ok) return;
+
+      addBookmark(title, url, cat);
+      tEl.value = ''; uEl.value = ''; cEl.value = '';
+      tEl.focus();
+      render();
+      toast('Saved ✓');
+    });
+
+    // ── Search ─────────────────────────────────────────────────────
+    document.getElementById('search').addEventListener('input', e => {
+      state.search = e.target.value;
+      render();
+    });
+
+    // ── Category filter bar ────────────────────────────────────────
+    document.getElementById('cat-bar').addEventListener('click', e => {
+      // Delete category
+      const delCat = e.target.closest('[data-del-cat]');
+      if (delCat) {
+        e.stopPropagation();
+        const name  = delCat.dataset.delCat;
+        const count = state.bookmarks.filter(b => b.category === name).length;
+        const msg   = count > 0
+          ? `Delete "${name}"? ${count} bookmark${count !== 1 ? 's' : ''} will move to Uncategorized.`
+          : `Delete category "${name}"?`;
+        if (confirm(msg)) { deleteCategory(name); render(); toast(`"${name}" deleted`); }
+        return;
+      }
+
+      // Filter pill
+      const pill = e.target.closest('.cat-pill');
+      if (pill) {
+        state.filter = pill.dataset.filter === '__all__' ? null : pill.dataset.filter;
+        render();
+        return;
+      }
+
+      // Add category
+      if (e.target.closest('#btn-add-cat')) {
+        const name = prompt('Category name:');
+        if (!name || !name.trim()) return;
+        if (!addCategory(name)) { toast('Already exists'); return; }
+        render();
+        toast(`"${name.trim()}" added`);
+      }
+    });
+
+    // ── Bookmark list (edit / save / cancel / delete) ──────────────
+    document.getElementById('list').addEventListener('click', e => {
+      // Enter edit mode
+      const editBtn = e.target.closest('.btn-edit');
+      if (editBtn) {
+        state.editingId = editBtn.dataset.id;
+        render();
+        document.querySelector('.edit-title')?.focus();
+        return;
+      }
+
+      // Cancel edit
+      if (e.target.closest('.btn-edit-cancel')) {
+        state.editingId = null;
+        render();
+        return;
+      }
+
+      // Save edit
+      const saveBtn = e.target.closest('.btn-edit-save');
+      if (saveBtn) {
+        const id    = saveBtn.dataset.id;
+        const card  = saveBtn.closest('.card-editing');
+        const title = card.querySelector('.edit-title').value.trim();
+        const url   = normalizeUrl(card.querySelector('.edit-url').value);
+        const cat   = card.querySelector('.edit-cat').value || null;
+
+        if (!title || !validUrl(url)) { toast('Check title and URL'); return; }
+
+        updateBookmark(id, title, url, cat);
+        state.editingId = null;
+        render();
+        toast('Updated ✓');
+        return;
+      }
+
+      // Delete
+      const delBtn = e.target.closest('.btn-del');
+      if (delBtn) {
+        const id   = delBtn.dataset.id;
+        const card = delBtn.closest('.card');
+        if (!card) return;
+        card.classList.add('out');
+        card.addEventListener('animationend', () => {
+          deleteBookmark(id);
+          if (state.editingId === id) state.editingId = null;
+          render();
+          toast('Removed');
+        }, { once: true });
+      }
+    });
+
+    // ── Escape cancels edit ────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state.editingId) {
+        state.editingId = null;
+        render();
+      }
+    });
+
     // ── Boot ───────────────────────────────────────────────────────
     loadAll();
+    render();
   </script>
 </body>
 </html>
